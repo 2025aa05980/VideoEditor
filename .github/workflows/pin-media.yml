@@ -1,0 +1,30 @@
+# One-off maintainer workflow: download the media sources whose SHA-256 is
+# still null in media/manifest.json, check FFmpeg's PGP signature, and print
+# the hashes. A maintainer copies them into the manifest and commits.
+name: pin-media
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record missing hashes
+        run: python3 scripts/fetch_media.py --record-missing --sources-only
+      - name: Verify the FFmpeg tarball signature (FFmpeg release key)
+        run: |
+          set -e
+          url=$(python3 -c "import json;print(json.load(open('media/manifest.json'))['sources']['ffmpeg']['url'])")
+          curl -fsSL -o ffmpeg.tar.xz.asc "$url.asc"
+          gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys FCF986EA15E6E293A5644F10B4322F04D67658D8
+          gpg --verify ffmpeg.tar.xz.asc media/cache/src/ffmpeg.tar.xz
+      - name: Hashes
+        run: |
+          git diff media/manifest.json
+          python3 -c "import json;m=json.load(open('media/manifest.json'));[print(f'PIN {k} {v[\"sha256\"]}') for k,v in m['sources'].items()]"
+      - uses: actions/upload-artifact@v4
+        with: { name: pinned-manifest, path: media/manifest.json }
