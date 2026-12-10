@@ -43,7 +43,7 @@ unpack zlib zlib.tar.gz
 
 # Opus (WebM audio)
 unpack opus opus.tar.gz
-( cd "$WORK/opus" && ./configure "${HOST_FLAGS[@]}" --prefix="$PREFIX" --disable-shared --enable-static \
+( cd "$WORK/opus" && ./configure ${HOST_FLAGS[@]+"${HOST_FLAGS[@]}"} --prefix="$PREFIX" --disable-shared --enable-static \
     --disable-doc --disable-extra-programs --with-pic && make -j"$JOBS" install )
 
 # libvpx (VP9 for WebM, and MKV above 4K)
@@ -52,7 +52,7 @@ unpack libvpx libvpx.tar.gz
   VPX_TARGET=()
   if [ "$TARGET" = win64 ]; then export CROSS; VPX_TARGET=(--target=x86_64-win64-gcc); fi
   if [ "$TARGET" = mac ] && [ "$(uname -m)" = arm64 ]; then VPX_TARGET=(--target=arm64-darwin21-gcc); fi
-  ./configure "${VPX_TARGET[@]}" --prefix="$PREFIX" --enable-static --disable-shared --enable-pic \
+  ./configure ${VPX_TARGET[@]+"${VPX_TARGET[@]}"} --prefix="$PREFIX" --enable-static --disable-shared --enable-pic \
     --disable-examples --disable-tools --disable-docs --disable-unit-tests --enable-vp9-highbitdepth \
     && make -j"$JOBS" && make install )
 
