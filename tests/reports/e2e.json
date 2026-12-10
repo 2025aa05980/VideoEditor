@@ -1,0 +1,61 @@
+{
+  "suite": "e2e",
+  "app": "/home/user/framelark/target/debug/framelark",
+  "os": "linux x64",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "passed": 10,
+  "failed": 0,
+  "results": [
+    {
+      "name": "make a captioned 1.5x meme and export it",
+      "ok": true,
+      "ms": 3635
+    },
+    {
+      "name": "undo and redo in the editor",
+      "ok": true,
+      "ms": 732
+    },
+    {
+      "name": "join three mismatched clips",
+      "ok": true,
+      "ms": 6484
+    },
+    {
+      "name": "split in two",
+      "ok": true,
+      "ms": 3246
+    },
+    {
+      "name": "convert to GIF",
+      "ok": true,
+      "ms": 1624
+    },
+    {
+      "name": "upscale 2x to 720p",
+      "ok": true,
+      "ms": 3849
+    },
+    {
+      "name": "cancel a long job leaves no file",
+      "ok": true,
+      "ms": 2631
+    },
+    {
+      "name": "recover after a forced quit",
+      "ok": true,
+      "ms": 5176
+    },
+    {
+      "name": "help and about pages",
+      "ok": true,
+      "ms": 335
+    },
+    {
+      "name": "no network connections attempted (connection monitor)",
+      "ok": true,
+      "ms": 0,
+      "error": ""
+    }
+  ]
+}

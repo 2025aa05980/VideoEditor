@@ -15,6 +15,21 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+/// End-to-end tests cannot click native file dialogs. In debug builds only,
+/// when FRAMELARK_E2E_PICKS names a folder, a dialog returns the paths
+/// listed in `<folder>/<kind>.txt` instead of opening. Release builds do not
+/// contain this code.
+#[cfg(debug_assertions)]
+fn e2e_pick(kind: &str) -> Option<Vec<PathBuf>> {
+    let dir = std::env::var_os("FRAMELARK_E2E_PICKS")?;
+    let text = std::fs::read_to_string(Path::new(&dir).join(format!("{kind}.txt"))).ok()?;
+    Some(text.lines().filter(|l| !l.trim().is_empty()).map(PathBuf::from).collect())
+}
+#[cfg(not(debug_assertions))]
+fn e2e_pick(_kind: &str) -> Option<Vec<PathBuf>> {
+    None
+}
+
 const VIDEO_EXTS: &[&str] = &["mp4", "mov", "mkv", "avi", "webm", "m4v", "gif", "MP4", "MOV", "MKV", "AVI", "WEBM", "M4V", "GIF"];
 
 fn engine(state: &State) -> Result<Engine> {
@@ -128,6 +143,9 @@ pub fn handle_drop(app: &AppHandle, paths: Vec<PathBuf>) {
 #[tauri::command]
 pub async fn pick_videos(app: AppHandle, state: tauri::State<'_, State>, multiple: bool) -> Result<Opened> {
     let st: State = state.inner().clone();
+    if let Some(p) = e2e_pick("videos") {
+        return Ok(split_opened(open_paths(&app, &st, p)));
+    }
     let mut d = app.dialog().file().add_filter("Videos", VIDEO_EXTS).set_title("Choose a video");
     if let Some(f) = st.dirs.load_settings().last_folder {
         d = d.set_directory(f);
@@ -143,6 +161,16 @@ pub async fn pick_videos(app: AppHandle, state: tauri::State<'_, State>, multipl
 
 #[tauri::command]
 pub async fn pick_images(app: AppHandle, state: tauri::State<'_, State>) -> Result<Vec<PathBuf>> {
+    if let Some(ps) = e2e_pick("images") {
+        let mut out = Vec::new();
+        for p in ps {
+            let c = framelark_core::validate::validate_image(&p)?;
+            state.grants.lock().unwrap().add_image(c.clone());
+            let _ = app.asset_protocol_scope().allow_file(&c);
+            out.push(c);
+        }
+        return Ok(out);
+    }
     let picked = app
         .dialog()
         .file()
@@ -182,8 +210,13 @@ pub async fn pick_output_file(app: AppHandle, state: tauri::State<'_, State>, su
     if let Some(f) = &settings.last_folder {
         d = d.set_directory(f);
     }
-    let Some(fp) = d.blocking_save_file() else { return Ok(None) };
-    let mut p = fp.into_path().map_err(|_| AppError::new(ErrorCode::PathInvalid))?;
+    let mut p = if let Some(ps) = e2e_pick("save") {
+        let Some(p) = ps.into_iter().next() else { return Ok(None) };
+        p
+    } else {
+        let Some(fp) = d.blocking_save_file() else { return Ok(None) };
+        fp.into_path().map_err(|_| AppError::new(ErrorCode::PathInvalid))?
+    };
     if p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()) != Some(format.ext().into()) {
         p.set_extension(format.ext());
     }
@@ -206,8 +239,13 @@ pub async fn pick_output_folder(app: AppHandle, state: tauri::State<'_, State>) 
     if let Some(f) = st.dirs.load_settings().last_folder {
         d = d.set_directory(f);
     }
-    let Some(fp) = d.blocking_pick_folder() else { return Ok(None) };
-    let p = fp.into_path().map_err(|_| AppError::new(ErrorCode::PathInvalid))?;
+    let p = if let Some(ps) = e2e_pick("folder") {
+        let Some(p) = ps.into_iter().next() else { return Ok(None) };
+        p
+    } else {
+        let Some(fp) = d.blocking_pick_folder() else { return Ok(None) };
+        fp.into_path().map_err(|_| AppError::new(ErrorCode::PathInvalid))?
+    };
     let c = std::fs::canonicalize(&p).map_err(|e| AppError::from_io(&e))?;
     st.grants.lock().unwrap().add_output_folder(c.clone());
     let mut s = st.dirs.load_settings();
@@ -512,25 +550,24 @@ pub async fn open_project(app: AppHandle, state: tauri::State<'_, State>) -> Res
 }
 
 pub fn grant_project_files(app: &AppHandle, st: &State, project: &serde_json::Value) {
+    // Every string in the project that is an existing video or picture file
+    // passing the normal checks is granted again; nothing else is.
     fn walk(v: &serde_json::Value, out: &mut Vec<String>) {
         match v {
-            serde_json::Value::Object(m) => {
-                for (k, x) in m {
-                    if (k == "source" || k == "path" || k == "image") && x.is_string() {
-                        out.push(x.as_str().unwrap().to_string());
-                    } else {
-                        walk(x, out);
-                    }
-                }
-            }
+            serde_json::Value::String(s) if s.len() < 4096 => out.push(s.clone()),
+            serde_json::Value::Object(m) => m.values().for_each(|x| walk(x, out)),
             serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
             _ => {}
         }
     }
-    let mut paths = Vec::new();
-    walk(project, &mut paths);
-    for s in paths.into_iter().take(1000) {
+    let mut strings = Vec::new();
+    walk(project, &mut strings);
+    let temp = st.dirs.temp_root();
+    for s in strings.into_iter().take(5000) {
         let p = PathBuf::from(&s);
+        if !p.is_absolute() || p.starts_with(&temp) {
+            continue;
+        }
         if let Ok(c) = framelark_core::validate::validate_source(&p) {
             st.grants.lock().unwrap().add_source(c.clone());
             let _ = app.asset_protocol_scope().allow_file(&c);

@@ -196,7 +196,7 @@ export function Editor({ info, mode, settings, onSettings, restored, onAutosave 
               onChange={(ev) => update({ speed: { ...sp, factor: Math.round(Number(ev.target.value) * 10) / 10 } })} />
             <div className="row small muted" aria-hidden="true"><span>0.5x</span><span className="grow" /><span>1x</span><span className="grow" /><span>2x</span></div>
             <div className="row">
-              {[0.5, 0.75, 1, 1.5, 2].map((x) => {
+              {[0.5, 0.8, 1, 1.2, 1.5, 2].map((x) => {
                 const v = Math.round(x * 10) / 10;
                 return <button key={x} onClick={() => update({ speed: { ...sp, factor: v } })} aria-pressed={sp.factor === v}>{v}x</button>;
               })}
