@@ -60,10 +60,7 @@ pub fn can_stream_copy(info: &MediaInfo, job: &ExportJob) -> bool {
     } else if out.format == Format::Gif {
         return false;
     }
-    if out.format.has_audio() && !info.audio.iter().all(|a| out.format.accepts_audio(&a.codec)) {
-        return false;
-    }
-    true
+    !out.format.has_audio() || info.audio.iter().all(|a| out.format.accepts_audio(&a.codec))
 }
 
 /// Plan an export. `keyframes` is only needed for fast cuts and is fetched
