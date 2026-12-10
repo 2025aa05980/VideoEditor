@@ -1,0 +1,13 @@
+{
+  "name": "Framelark by Thani",
+  "shortName": "Framelark",
+  "tagline": "Cut it. Caption it. Keep it yours.",
+  "identifier": "com.thani.framelark",
+  "colors": {
+    "midnight": "#1F2A44",
+    "sunbeam": "#FFC93C",
+    "coral": "#FF6B57",
+    "mint": "#3DD9B0",
+    "paper": "#F6F3EE"
+  }
+}
