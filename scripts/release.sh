@@ -45,7 +45,7 @@ echo "== 3/7 tests (development FFmpeg for fixtures)"
 npm --prefix app ci
 npm --prefix app run typecheck
 npm --prefix app test
-FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release -- --test-threads=4
+FRAMELARK_FIXTURE_FFMPEG="$(command -v ffmpeg)" FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release -- --test-threads=4
 
 echo "== 4/7 smoke test: core media tests against the shipped LGPL FFmpeg"
 SMOKE="$(mktemp -d)"
@@ -70,7 +70,10 @@ if [ $SIGNED = 0 ] && [ "$PLAT" = mac ]; then
   # Ad-hoc signature only, so Gatekeeper shows the documented first-run prompt.
   export APPLE_SIGNING_IDENTITY="-"
 fi
-npm --prefix app exec -- tauri "${TAURI_ARGS[@]}"
+# Build the UI here, from the repository root, so the Tauri CLI's working
+# directory does not matter.
+npm --prefix app run build
+npm --prefix app exec -- tauri "${TAURI_ARGS[@]}" --config '{"build":{"beforeBuildCommand":""}}'
 BUNDLE="target/$TRIPLE/release/bundle"
 
 echo "== 6/7 collect artefacts"
