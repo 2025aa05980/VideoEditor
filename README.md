@@ -67,7 +67,6 @@ brand.json          name, tagline, colours, publisher, contact (one place)
 
 ## Before the first public release
 
-1. Record the FFmpeg and libvpx tarball hashes (`docs/RELEASE.md`, one-time setup).
-2. Set `contact` in `brand.json` for the LGPL source offer.
-3. Pin the GitHub Actions to commit SHAs.
-4. Run `docs/MANUAL_TEST.md` on a real Mac and a real Windows PC.
+1. Set `contact` in `brand.json` for the LGPL source offer.
+2. Pin the GitHub Actions to commit SHAs.
+3. Run `docs/MANUAL_TEST.md` on a real Mac and a real Windows PC.

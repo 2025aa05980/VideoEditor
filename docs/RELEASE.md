@@ -2,7 +2,7 @@
 
 ## One-time setup (maintainer)
 
-1. **Record the missing media hashes.** On a trusted connection, run `python3 scripts/fetch_media.py --record-missing`. Then check the FFmpeg tarball against its PGP signature from ffmpeg.org, and the libvpx tarball against the tag on github.com/webmproject/libvpx. Commit `media/manifest.json`. CI refuses to build until this is done.
+1. **Media hashes** (done on 2026-12-10). If a source version changes, set its `sha256` to null and run the `pin-media` workflow, which records the hash and checks FFmpeg's signature.
 2. **Set the contact address.** Put it in `brand.json` (`contact`) for the LGPL source offer and security reports, then run `python3 scripts/third_party.py`.
 3. **Pin the GitHub Actions.** Pin each action in `.github/workflows/ci.yml` to a commit SHA.
 

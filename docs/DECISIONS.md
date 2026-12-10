@@ -30,7 +30,7 @@ macOS 12 or later (Apple Silicon and Intel, separate builds) and Windows 10 21H2
 
 Every download used in a build is in `media/manifest.json` with its SHA-256. Hashes for the Real-ESRGAN zips and models, zlib, Opus and nv-codec-headers were recorded when this was written.
 
-The FFmpeg and libvpx tarballs could not be reached from the build machine used to write this, so their hashes are `null`. `fetch_media.py` refuses to use an unpinned file. A maintainer records them once with `--record-missing`, checks them against the publisher (ffmpeg.org publishes a PGP signature), and commits the manifest. The CI `checks` job fails until that is done. npm packages are pinned with exact versions and a lock file; Rust crates with `=` versions and `Cargo.lock`.
+The FFmpeg and libvpx tarball hashes were recorded on 2026-12-10 by the `pin-media` workflow on a GitHub runner. The FFmpeg tarball's PGP signature checked out against the FFmpeg release key (FCF9 86EA 15E6 E293 A564 4F10 B432 2F04 D676 58D8). `fetch_media.py` refuses any file whose hash is missing or different. npm packages are pinned with exact versions and a lock file; Rust crates with `=` versions and `Cargo.lock`.
 
 ## D5. Writing outputs: hidden partial file in the destination folder, then rename
 

@@ -29,9 +29,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
-        with: { components: clippy }
+        with:
+          components: clippy
       - name: Secret scan
         run: python3 scripts/secret_scan.py
       - name: Media pins are complete
@@ -63,7 +67,10 @@ jobs:
           python3 scripts/fetch_media.py --platform win --sources-only
           bash scripts/build_ffmpeg.sh win64 media/cache/src ffmpeg-win
       - uses: actions/upload-artifact@v4
-        with: { name: ffmpeg-win64, path: ffmpeg-win, retention-days: 7 }
+        with:
+          name: ffmpeg-win64
+          path: ffmpeg-win
+          retention-days: 7
 
   e2e-linux:
     name: End-to-end journeys + connection monitor (Linux)
@@ -72,7 +79,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           sudo apt-get update
@@ -84,7 +94,9 @@ jobs:
         run: xvfb-run -a make test
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report-linux, path: tests/reports }
+        with:
+          name: test-report-linux
+          path: tests/reports
 
   macos:
     name: macOS ${{ matrix.arch }} test + unsigned build
@@ -99,7 +111,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       # Development FFmpeg (GPL, from Homebrew) is used only to make test
       # fixtures. The app ships the LGPL build made by fetch_media.py.
@@ -112,12 +127,18 @@ jobs:
       - name: Release (tests, build, smoke test, checksums, SBOM)
         run: make release-mac
       - name: No-network smoke test of the built app
-        run: bash scripts/no_network_smoke.sh "target/$(rustc -vV | sed -n 's/host: //p')/release/bundle/macos/Framelark.app/Contents/MacOS/framelark"
+        run: |
+          app=$(ls target/*-apple-darwin/release/bundle/macos/Framelark.app/Contents/MacOS/* | head -1)
+          bash scripts/no_network_smoke.sh "$app"
       - uses: actions/upload-artifact@v4
-        with: { name: framelark-macos-${{ matrix.arch }}, path: dist-release }
+        with:
+          name: framelark-macos-${{ matrix.arch }}
+          path: dist-release
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report-macos-${{ matrix.arch }}, path: tests/reports }
+        with:
+          name: test-report-macos-${{ matrix.arch }}
+          path: tests/reports
 
   windows:
     name: Windows test + unsigned build
@@ -131,12 +152,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/download-artifact@v4
-        with: { name: ffmpeg-win64, path: ffmpeg-win }
+        with:
+          name: ffmpeg-win64
+          path: ffmpeg-win
       # Development FFmpeg for test fixtures only.
       - run: choco install ffmpeg -y --no-progress
       # Windows Server images may lack the Media Foundation H.264 encoder the
@@ -162,7 +189,11 @@ jobs:
         shell: pwsh
         run: ./scripts/no_network_smoke.ps1 -App "target/x86_64-pc-windows-msvc/release/framelark.exe"
       - uses: actions/upload-artifact@v4
-        with: { name: framelark-windows-x64, path: dist-release }
+        with:
+          name: framelark-windows-x64
+          path: dist-release
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report-windows, path: tests/reports }
+        with:
+          name: test-report-windows
+          path: tests/reports

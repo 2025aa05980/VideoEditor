@@ -4,12 +4,12 @@
   "sources": {
     "ffmpeg": {
       "url": "https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz",
-      "sha256": null,
+      "sha256": "733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1",
       "license": "LGPL-2.1-or-later (built without --enable-gpl and without --enable-nonfree)"
     },
     "libvpx": {
       "url": "https://github.com/webmproject/libvpx/archive/refs/tags/v1.15.2.tar.gz",
-      "sha256": null,
+      "sha256": "26fcd3db88045dee380e581862a6ef106f49b74b6396ee95c2993a260b4636aa",
       "license": "BSD-3-Clause"
     },
     "opus": {
