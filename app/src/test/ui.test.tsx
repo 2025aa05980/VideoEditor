@@ -56,7 +56,8 @@ describe("journeys (mock backend)", () => {
     for (const o of start.job.overlays) expect(o.image).toMatch(/caption-.*\.png$/);
     expect(mockBackend.calls.filter((c) => c.cmd === "save_caption_png")).toHaveLength(2);
     expect(start.job.output.strip_metadata).toBe(true);
-    expect(screen.getByText(t("export.statement.high_quality"))).toBeTruthy();
+    // The statement can briefly render twice while a new estimate replaces the old one.
+    expect(screen.getAllByText(t("export.statement.high_quality")).length).toBeGreaterThan(0);
   });
 
   it("speed slider stays within 0.5x–2x in 0.1 steps", async () => {

@@ -112,6 +112,10 @@ async function test(name, fn) {
       writeFileSync(join(ROOT, "tests/reports", `fail-${name.replace(/[^a-z0-9]+/gi, "-")}.png`), Buffer.from(b64, "base64"));
     } catch { /* no session */ }
     console.log(`FAIL ${name}: ${e}`);
+    try {
+      const text = await wd("POST", `/session/${sid}/execute/sync`, { script: "return document.body.innerText", args: [] });
+      console.log(`  page text: ${String(text).replace(/\s+/g, " ").slice(0, 600)}`);
+    } catch { /* no session */ }
     try { await home(); } catch { /* ignore */ }
   }
 }

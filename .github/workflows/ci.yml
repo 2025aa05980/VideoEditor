@@ -206,3 +206,39 @@ jobs:
         with:
           name: test-report-windows
           path: tests/reports
+
+  publish:
+    name: Publish unsigned test builds as a GitHub pre-release
+    needs: [macos, windows]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: framelark-*
+          path: dist
+          merge-multiple: false
+      - name: Collect files and checksums
+        run: |
+          mkdir -p out
+          for d in dist/*/; do
+            for f in "$d"*; do
+              case "$f" in
+                *SHA256SUMS.txt) cp "$f" "out/SHA256SUMS-$(basename "$d").txt" ;;
+                *THIRD_PARTY_LICENSES.md) cp "$f" out/THIRD_PARTY_LICENSES.md ;;
+                *) cp "$f" out/ ;;
+              esac
+            done
+          done
+          (cd out && sha256sum -- * > SHA256SUMS-all.txt)
+          ls -l out
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="test-build-${{ github.run_number }}"
+          gh release create "$tag" out/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Framelark unsigned test build ${{ github.run_number }}" \
+            --notes "UNSIGNED TEST BUILD from commit ${{ github.sha }}. See docs/RELEASE.md for first-run steps and check files against the SHA256SUMS files."
