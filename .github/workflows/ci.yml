@@ -46,7 +46,9 @@ jobs:
         run: npm --prefix app audit --audit-level=high
       - name: cargo audit (fails on any vulnerability)
         run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked && cargo audit
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      # The Tauri build script needs the sidecars and models to exist.
+      - run: python3 scripts/fetch_media.py --dev-system-ffmpeg
       - run: npm --prefix app run build
       - name: clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
