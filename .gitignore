@@ -1,0 +1,10 @@
+/target
+node_modules/
+/app/dist
+/media/bin/
+/media/models/
+/src-tauri/binaries/
+/src-tauri/gen/
+/dist-release/
+*.part
+.DS_Store
