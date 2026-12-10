@@ -106,16 +106,18 @@ pub fn file_md5(p: &Path) -> String {
 
 /// SSIM between two videos (All value).
 pub fn ssim(a: &Path, b: &Path) -> f64 {
+    let (w, h) = video_size(a);
     let o = Command::new(&engine().ffmpeg)
         .args(["-hide_banner", "-i"])
         .arg(a)
         .arg("-i")
         .arg(b)
-        .args(["-lavfi", "[0:v][1:v]scale2ref[x][y];[x][y]ssim", "-f", "null", "-"])
+        .args(["-lavfi", &format!("[1:v]scale={w}:{h},format=yuv420p[y];[0:v]format=yuv420p[x];[x][y]ssim")])
+        .args(["-f", "null", "-"])
         .output()
         .unwrap();
     let e = String::from_utf8_lossy(&o.stderr);
-    let i = e.rfind("All:").expect("ssim output");
+    let i = e.rfind("All:").unwrap_or_else(|| panic!("no ssim output:\n{e}"));
     e[i + 4..].split_whitespace().next().unwrap().parse().unwrap()
 }
 

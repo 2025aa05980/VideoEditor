@@ -168,6 +168,9 @@ pub fn validate_output(p: &Path, opts: &OutputCheck) -> Result<PathBuf> {
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
+    // Callers may hold either the plain or the \\?\ form on Windows.
+    let (a, b) = (strip_verbatim(a.to_path_buf()), strip_verbatim(b.to_path_buf()));
+    let (a, b) = (a.as_path(), b.as_path());
     if a == b {
         return true;
     }
@@ -240,7 +243,13 @@ mod tests {
         assert!(check_path_shape(Path::new("relative.mp4")).is_err());
         assert!(check_path_shape(Path::new("/tmp/a\nb.mp4")).is_err());
         assert!(check_path_shape(Path::new("/tmp/../etc/passwd")).is_err());
+        #[cfg(unix)]
         assert!(check_path_shape(Path::new("/tmp/ok; rm -rf ~ $(x) `y` 'q\".mp4")).is_ok());
+        #[cfg(windows)]
+        {
+            assert!(check_path_shape(Path::new(r"C:\tmp\ok; rm -rf ~ $(x) `y` 'q.mp4")).is_ok());
+            assert!(check_path_shape(Path::new(r"C:\tmp\..\Windows\win.ini")).is_err());
+        }
     }
 
     #[test]
