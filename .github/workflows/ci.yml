@@ -79,6 +79,10 @@ jobs:
     name: End-to-end journeys + connection monitor (Linux)
     needs: checks
     runs-on: ubuntu-24.04
+    env:
+      # WebKitGTK on a GPU-less runner under Xvfb.
+      WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+      WEBKIT_DISABLE_COMPOSITING_MODE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -126,6 +130,7 @@ jobs:
       # Development FFmpeg (GPL, from Homebrew) is used only to make test
       # fixtures. The app ships the LGPL build made by fetch_media.py.
       - run: brew install ffmpeg nasm pkg-config
+      - run: npm --prefix app ci
       - run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
       - name: Build LGPL FFmpeg and stage the AI upscaler
         run: python3 scripts/fetch_media.py --platform mac
