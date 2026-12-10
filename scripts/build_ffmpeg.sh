@@ -69,7 +69,7 @@ COMMON=(
   --disable-shared --enable-static
   --disable-protocols --enable-protocol=file,pipe
   --enable-zlib --enable-libvpx --enable-libopus
-  --pkg-config-flags=--static
+  --pkg-config=pkg-config --pkg-config-flags=--static
   --extra-cflags="-I$PREFIX/include" --extra-ldflags="-L$PREFIX/lib"
 )
 case "$TARGET" in
