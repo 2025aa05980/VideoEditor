@@ -26,7 +26,9 @@ const HOSTILE: &[&str] = &[
 fn hostile_file_names_are_plain_data() {
     let fx = Fixtures::new();
     let base = fx.basic("base.mp4", 1.0);
-    for (i, name) in HOSTILE.iter().enumerate() {
+    // Windows forbids some of these characters in file names outright.
+    let usable = HOSTILE.iter().filter(|n| !cfg!(windows) || !n.contains(['<', '>', ':', '"', '|', '?', '*', '\\']));
+    for (i, name) in usable.enumerate() {
         let src = fx.path(name);
         std::fs::copy(&base, &src).unwrap();
         let m = probe(engine(), &src).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -54,9 +56,12 @@ fn hostile_file_names_are_plain_data() {
 fn names_with_newlines_and_relative_paths_rejected() {
     let fx = Fixtures::new();
     let base = fx.basic("base.mp4", 1.0);
-    let nl = fx.path("bad\nname.mp4");
-    std::fs::copy(&base, &nl).unwrap();
-    assert_eq!(probe(engine(), &nl).unwrap_err().code, ErrorCode::PathInvalid);
+    #[cfg(unix)]
+    {
+        let nl = fx.path("bad\nname.mp4");
+        std::fs::copy(&base, &nl).unwrap();
+        assert_eq!(probe(engine(), &nl).unwrap_err().code, ErrorCode::PathInvalid);
+    }
     assert_eq!(probe(engine(), std::path::Path::new("base.mp4")).unwrap_err().code, ErrorCode::PathInvalid);
     let trav = fx.dir.path().join("x/../base.mp4");
     assert_eq!(probe(engine(), &trav).unwrap_err().code, ErrorCode::PathInvalid);
@@ -233,7 +238,7 @@ fn crash_leftovers_cleaned_on_next_start() {
     let j = Journal::new(fx.path("journal.json"));
     let part = fx.path(".meme.mp4.abc.part");
     std::fs::write(&part, b"half").unwrap();
-    j.add(&[part.clone()]);
+    j.add(std::slice::from_ref(&part));
     // ...app killed here, then started again:
     assert_eq!(Journal::new(fx.path("journal.json")).recover(), 1);
     assert!(!part.exists());

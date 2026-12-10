@@ -23,6 +23,15 @@ pub struct VideoEncoder {
     pub hardware: bool,
 }
 
+impl VideoEncoder {
+    /// H.264 encoders that refuse frames wider or taller than 4096 pixels
+    /// (every hardware one, OpenH264, Media Foundation, Apple software).
+    /// Only libx264 goes larger.
+    pub fn h264_size_limited(&self) -> bool {
+        self.codec == VCodec::H264 && (self.hardware || matches!(self.name.as_str(), "libopenh264" | "h264_mf" | "h264_videotoolbox"))
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Capabilities {
     /// Encoders in order of preference that passed a real test encode.
@@ -70,6 +79,17 @@ fn candidates() -> Vec<VideoEncoder> {
     // libopenh264 is the LGPL-compatible H.264 fallback.
     v.push(sw("libx264", VCodec::H264));
     v.push(sw("libopenh264", VCodec::H264));
+    // Apple's software H.264/HEVC encoders, reached through VideoToolbox with
+    // -require_sw. They are the software path of the macOS LGPL build.
+    if cfg!(target_os = "macos") {
+        v.push(sw("h264_videotoolbox", VCodec::H264));
+        v.push(sw("hevc_videotoolbox", VCodec::Hevc));
+    }
+    // Windows Media Foundation H.264 (ships with Windows 10, LGPL-safe; it is
+    // what the Windows LGPL build uses when no GPU encoder is present).
+    if cfg!(windows) {
+        v.push(sw("h264_mf", VCodec::H264));
+    }
     v.push(sw("libx265", VCodec::Hevc));
     v.push(sw("libvpx-vp9", VCodec::Vp9));
     v
@@ -161,7 +181,7 @@ impl Engine {
     pub fn pick_encoder(&self, codec: VCodec, width: u32, height: u32) -> Option<&VideoEncoder> {
         let big = width > 4096 || height > 4096;
         self.caps.video_encoders.iter().find(|e| {
-            e.codec == codec && !(big && e.hardware && e.codec == VCodec::H264) && !(big && e.name == "libopenh264")
+            e.codec == codec && !(big && e.h264_size_limited())
         })
     }
 

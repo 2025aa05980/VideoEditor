@@ -182,7 +182,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 
 /// Speed must be 0.5–2.0 in steps of 0.1 (F6).
 pub fn validate_speed(s: f64) -> Result<f64> {
-    if !s.is_finite() || s < MIN_SPEED - 1e-9 || s > MAX_SPEED + 1e-9 {
+    if !s.is_finite() || !(MIN_SPEED - 1e-9..=MAX_SPEED + 1e-9).contains(&s) {
         return Err(AppError::with(ErrorCode::SpeedOutOfRange, format!("{s}")));
     }
     let tenths = s * 10.0;

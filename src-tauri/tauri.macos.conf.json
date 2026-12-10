@@ -1,0 +1,11 @@
+{
+  "bundle": {
+    "resources": {
+      "../media/models/": "models/",
+      "../media/stickers/": "stickers/",
+      "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
+      "../licenses/": "licenses/",
+      "../media/bin/mac/FFMPEG_BUILD.txt": "licenses/FFMPEG_BUILD.txt"
+    }
+  }
+}

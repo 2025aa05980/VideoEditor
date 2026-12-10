@@ -8,3 +8,16 @@ node_modules/
 /dist-release/
 *.part
 .DS_Store
+media/cache
+# signing material and secrets must never be committed
+*.p12
+*.pfx
+*.pem
+*.key
+*.keystore
+*.mobileprovision
+.env
+.env.*
+dist-release
+tests/reports/*.txt
+tests/reports/fail-*.png

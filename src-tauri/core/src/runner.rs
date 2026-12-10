@@ -349,14 +349,9 @@ pub fn parse_ffmpeg_progress(line: &str, expected_secs: f64) -> Option<f64> {
     if line == "progress=end" {
         return Some(1.0);
     }
-    let us = if let Some(v) = line.strip_prefix("out_time_us=") {
-        v.parse::<i64>().ok()?
-    } else if let Some(v) = line.strip_prefix("out_time_ms=") {
-        // Despite the name, FFmpeg reports microseconds here too.
-        v.parse::<i64>().ok()?
-    } else {
-        return None;
-    };
+    // Despite its name, FFmpeg reports out_time_ms in microseconds too.
+    let v = line.strip_prefix("out_time_us=").or_else(|| line.strip_prefix("out_time_ms="))?;
+    let us = v.parse::<i64>().ok()?;
     if expected_secs <= 0.0 || us < 0 {
         return None;
     }

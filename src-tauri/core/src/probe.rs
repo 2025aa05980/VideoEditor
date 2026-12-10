@@ -118,8 +118,7 @@ fn rotation_of(stream: &Value) -> i32 {
             r = -x; // tag is clockwise, side data is counter-clockwise
         }
     }
-    let r = (r.round() as i32).rem_euclid(360);
-    r
+    (r.round() as i32).rem_euclid(360)
 }
 
 pub fn parse_probe(v: &Value, path: &Path, size: u64) -> Result<MediaInfo> {
@@ -206,7 +205,8 @@ pub fn parse_probe(v: &Value, path: &Path, size: u64) -> Result<MediaInfo> {
     if duration <= 0.0 {
         duration = streams.iter().filter_map(|s| s.get("duration").and_then(num)).fold(0.0, f64::max);
     }
-    if !(duration > 0.0) || !duration.is_finite() {
+    // Written so that NaN is rejected too.
+    if duration.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) || !duration.is_finite() {
         return Err(AppError::new(ErrorCode::FileCorrupt));
     }
 

@@ -107,8 +107,11 @@ async function test(name, fn) {
     console.log(`ok   ${name} (${Date.now() - t0} ms)`);
   } catch (e) {
     results.push({ name, ok: false, ms: Date.now() - t0, error: String(e) });
+    try {
+      const b64 = await wd("GET", `/session/${sid}/screenshot`);
+      writeFileSync(join(ROOT, "tests/reports", `fail-${name.replace(/[^a-z0-9]+/gi, "-")}.png`), Buffer.from(b64, "base64"));
+    } catch { /* no session */ }
     console.log(`FAIL ${name}: ${e}`);
-    try { await screenshot(`e2e-failure-${name.replace(/\W+/g, "-")}`); } catch { /* ignore */ }
     try { await home(); } catch { /* ignore */ }
   }
 }
@@ -264,7 +267,7 @@ try {
     pick("videos", clip);
     await click(btn("Make a meme"));
     await click(btn("Add meme caption"));
-    await waitFor("//button[contains(., 'Text: BOTTOM TEXT')]");
+    await waitFor("//button[contains(., 'Text: BOTTOM TEXT')]", 15000).catch(() => { throw new Error("caption not added before the crash"); });
     await sleep(1500); // auto-save
     // Kill the app hard, as a crash or power loss would.
     try { sh("pkill", ["-9", "-f", APP]); } catch { /* ignore */ }

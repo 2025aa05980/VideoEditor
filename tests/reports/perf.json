@@ -1,0 +1,26 @@
+[
+  {
+    "budget_seconds": 2.0,
+    "name": "probe 60 s 1080p",
+    "ok": true,
+    "seconds": 0.060629466
+  },
+  {
+    "budget_seconds": 10.0,
+    "name": "keep-quality convert 60 s 1080p",
+    "ok": true,
+    "seconds": 0.312974358
+  },
+  {
+    "budget_seconds": 5.0,
+    "name": "fast trim 10 s of 1080p",
+    "ok": true,
+    "seconds": 0.26179201
+  },
+  {
+    "budget_seconds": 60.0,
+    "name": "re-encode 10 s of 1080p (Small)",
+    "ok": true,
+    "seconds": 3.787872387
+  }
+]

@@ -9,5 +9,7 @@
     "coral": "#FF6B57",
     "mint": "#3DD9B0",
     "paper": "#F6F3EE"
-  }
+  },
+  "publisher": "Thani",
+  "contact": "(set the contact address in brand.json before a public release)"
 }

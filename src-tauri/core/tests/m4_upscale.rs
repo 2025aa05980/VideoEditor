@@ -66,6 +66,7 @@ fn only_larger_targets_allowed() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "the upscaler test doubles are shell scripts; Windows AI path is in MANUAL_TEST.md")]
 fn ai_mode_chunked_pipeline() {
     std::env::set_var("FRAMELARK_UPSCALE_CHUNK", "2");
     let fx = Fixtures::new();
@@ -81,6 +82,7 @@ fn ai_mode_chunked_pipeline() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "the upscaler test doubles are shell scripts; Windows AI path is in MANUAL_TEST.md")]
 fn ai_falls_back_to_fast_without_gpu() {
     let fx = Fixtures::new();
     let src = tiny(&fx);
@@ -96,6 +98,7 @@ fn ai_falls_back_to_fast_without_gpu() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "the upscaler test doubles are shell scripts; Windows AI path is in MANUAL_TEST.md")]
 fn cancel_mid_job_is_fast_and_leaves_nothing() {
     let fx = Fixtures::new();
     let src = fx.custom("c.mp4", "testsrc2=s=160x90:r=10:d=3", false, &["-c:v", "libx264"]);
@@ -119,6 +122,7 @@ fn cancel_mid_job_is_fast_and_leaves_nothing() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "the upscaler test doubles are shell scripts; Windows AI path is in MANUAL_TEST.md")]
 fn before_after_preview() {
     let fx = Fixtures::new();
     let src = fx.custom("p.mp4", "testsrc2=s=320x180:r=10:d=1", false, &["-c:v", "libx264"]);
@@ -130,7 +134,7 @@ fn before_after_preview() {
 }
 
 #[test]
-#[ignore = "needs the real Real-ESRGAN binary and a Vulkan/Metal GPU; run on the CI GPU runner or a dev machine with `make test-ai`"]
+#[ignore = "needs the real Real-ESRGAN binary and a Vulkan/Metal GPU; run `make test-ai` on a machine with a GPU"]
 fn ai_is_sharper_than_plain_scaling() {
     let fx = Fixtures::new();
     let src = fx.custom("s.mp4", "testsrc2=s=320x180:r=10:d=1", false, &["-c:v", "libx264"]);

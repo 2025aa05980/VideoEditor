@@ -158,7 +158,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
     let total_frames = ((info.duration * fps).round() as u64).max(1);
     // Keep each chunk's upscaled PNGs around 1.5 GB at most.
     let up_frame_bytes = (v.width as u64 * s as u64) * (v.height as u64 * s as u64) * 3 / 2;
-    let mut chunk = ((1_500_000_000 / up_frame_bytes.max(1)) as u64).clamp(8, 240);
+    let mut chunk = (1_500_000_000 / up_frame_bytes.max(1)).clamp(8, 240);
     if cfg!(debug_assertions) {
         if let Some(c) = std::env::var("FRAMELARK_UPSCALE_CHUNK").ok().and_then(|v| v.parse::<u64>().ok()) {
             chunk = c.max(1);

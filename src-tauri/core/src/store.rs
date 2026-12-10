@@ -170,8 +170,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let dirs = AppDirs::new(d.path().to_path_buf()).unwrap();
         assert_eq!(dirs.load_settings(), Settings::default());
-        let mut s = Settings::default();
-        s.theme = "dark".into();
+        let s = Settings { theme: "dark".into(), ..Settings::default() };
         dirs.save_settings(&s).unwrap();
         assert_eq!(dirs.load_settings().theme, "dark");
         std::fs::write(dirs.settings_file(), b"{\"theme\":\"light\",\"future_field\":1}").unwrap();

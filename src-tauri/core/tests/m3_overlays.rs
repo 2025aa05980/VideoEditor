@@ -14,6 +14,7 @@ fn blue_clip(fx: &Fixtures) -> PathBuf {
     fx.custom("blue.mp4", "color=c=blue:s=320x240:r=30:d=4", true, &["-c:v", "libx264", "-crf", "10", "-c:a", "aac"])
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ov(id: &str, image: &Path, x: f64, y: f64, w: f64, start: f64, end: Option<f64>, z: i32) -> Overlay {
     Overlay { id: id.into(), kind: OverlayKind::Image, image: image.to_path_buf(), x, y, width: w, rotation: 0.0, opacity: 1.0, start, end, z, text: None }
 }

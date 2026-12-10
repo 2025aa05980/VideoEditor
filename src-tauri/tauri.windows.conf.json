@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "resources": {
+      "../media/models/": "models/",
+      "../media/stickers/": "stickers/",
+      "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
+      "../licenses/": "licenses/",
+      "../media/bin/win/vcomp140.dll": "vcomp140.dll",
+      "../media/bin/win/FFMPEG_BUILD.txt": "licenses/FFMPEG_BUILD.txt"
+    }
+  }
+}

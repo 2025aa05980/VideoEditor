@@ -96,7 +96,7 @@ mod tests {
         assert!(g.check_source(&a).is_ok());
         assert!(g.check_source(&b).is_err());
         assert!(g.check_source(Path::new("/etc/passwd")).is_err());
-        assert!(g.check_image(&b, &[d.clone()]).is_ok());
+        assert!(g.check_image(&b, std::slice::from_ref(&d)).is_ok());
         assert!(g.check_image(&b, &[]).is_err());
         let _ = std::fs::remove_dir_all(&d);
     }

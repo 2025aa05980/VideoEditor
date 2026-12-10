@@ -388,7 +388,7 @@ pub fn video_codec_args(enc: &VideoEncoder, q: Quality, w: u32, h: u32, fps: f64
             }
         }
         _ => {
-            // libopenh264 and all hardware encoders: bitrate targeting.
+            // libopenh264, h264_mf and all hardware encoders: bitrate targeting.
             if !enc.hardware {
                 a.extend(["-pix_fmt".into(), "yuv420p".into()]);
             }
@@ -401,7 +401,14 @@ pub fn video_codec_args(enc: &VideoEncoder, q: Quality, w: u32, h: u32, fps: f64
                 a.extend(["-tag:v".into(), "hvc1".into()]);
             }
             if enc.name.ends_with("_videotoolbox") {
-                a.extend(["-allow_sw".into(), "1".into()]);
+                if enc.hardware {
+                    a.extend(["-allow_sw".into(), "1".into()]);
+                } else {
+                    a.extend(["-require_sw".into(), "1".into()]);
+                }
+            }
+            if enc.name.ends_with("_mf") {
+                a.extend(["-rate_control".into(), "u_vbr".into(), "-scenario".into(), "archive".into()]);
             }
         }
     }
@@ -459,6 +466,9 @@ pub fn choose_encoder<'a>(engine: &'a Engine, format: Format, w: u32, h: u32, fo
     let list = &engine.caps.video_encoders;
     let wanted: &[VCodec] = match format {
         Format::Webm => &[VCodec::Vp9],
+        // MKV can carry VP9, which covers 5K/8K on machines without an
+        // H.264/HEVC encoder that goes that large.
+        Format::Mkv => &[VCodec::H264, VCodec::Hevc, VCodec::Vp9],
         Format::Gif => return Err(AppError::new(ErrorCode::Internal)),
         _ => &[VCodec::H264, VCodec::Hevc],
     };
@@ -467,12 +477,12 @@ pub fn choose_encoder<'a>(engine: &'a Engine, format: Format, w: u32, h: u32, fo
         if let Some(e) = list.iter().find(|e| {
             e.codec == *codec
                 && (!sw_only || !e.hardware)
-                && !(big && e.codec == VCodec::H264 && (e.hardware || e.name == "libopenh264"))
+                && !(big && e.h264_size_limited())
         }) {
             return Ok(e);
         }
     }
-    Err(AppError::with(ErrorCode::EngineMissing, "no encoder"))
+    Err(AppError::with(ErrorCode::NoEncoder, format!("{format:?} {w}x{h}")))
 }
 
 /// Output size limit passed to FFmpeg with `-fs`, as a guard against a
@@ -482,6 +492,7 @@ pub fn size_cap(estimate: u64) -> u64 {
 }
 
 /// Rough output size for re-encodes.
+#[allow(clippy::too_many_arguments)]
 pub fn estimate_reencode_bytes(q: Quality, codec: VCodec, w: u32, h: u32, fps: f64, secs: f64, audio: bool, kbps_override: Option<u32>) -> u64 {
     let v = kbps_override.unwrap_or_else(|| video_kbps(q, codec, w, h, fps)) as f64;
     let a = if audio { audio_kbps(q) as f64 } else { 0.0 };

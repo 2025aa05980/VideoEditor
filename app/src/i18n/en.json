@@ -240,6 +240,7 @@
   "error.stalled": "Processing stopped making progress and was stopped. The file may be damaged.",
   "error.output_too_large": "The new file would be far larger than expected, so it was stopped. The source file may be damaged.",
   "error.engine_missing": "Part of Framelark is missing. Please reinstall the app.",
+  "error.no_encoder": "This computer cannot make this format at this size. Choose MKV or WebM, or a smaller size.",
   "error.engine_failed": "The video could not be processed. Try another format, or the Small quality.",
   "error.source_changed": "The original file changed or disappeared while working. Nothing was saved.",
   "error.project_invalid": "This project file cannot be opened.",

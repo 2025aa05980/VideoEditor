@@ -1,0 +1,168 @@
+# Framelark CI: checks, tests and unsigned test builds for macOS and Windows.
+# Every job runs with read-only repository permissions and no secrets.
+# When you push this to your own GitHub, pin each `uses:` below to a full
+# commit SHA (see docs/SECURITY.md, "Supply chain").
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_AUDIT_VERSION: "0.22.0"
+  TAURI_DRIVER_VERSION: "2.2.0"
+
+jobs:
+  checks:
+    name: Secrets, audit, lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - name: Secret scan
+        run: python3 scripts/secret_scan.py
+      - name: Media pins are complete
+        run: python3 -c "import json,sys;m=json.load(open('media/manifest.json'));miss=[k for k,v in m['sources'].items() if not v['sha256']];print('unpinned:',miss);sys.exit(1 if miss else 0)"
+      - run: npm --prefix app ci
+      - name: npm audit (fails on high or critical)
+        run: npm --prefix app audit --audit-level=high
+      - name: cargo audit (fails on any vulnerability)
+        run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked && cargo audit
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: npm --prefix app run build
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  ffmpeg-windows:
+    name: Build LGPL FFmpeg for Windows (cross)
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-win
+          key: ffmpeg-win64-${{ hashFiles('media/manifest.json', 'scripts/build_ffmpeg.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y mingw-w64 nasm pkg-config make
+          python3 scripts/fetch_media.py --platform win --sources-only
+          bash scripts/build_ffmpeg.sh win64 media/cache/src ffmpeg-win
+      - uses: actions/upload-artifact@v4
+        with: { name: ffmpeg-win64, path: ffmpeg-win, retention-days: 7 }
+
+  e2e-linux:
+    name: End-to-end journeys + connection monitor (Linux)
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libwebkit2gtk-4.1-dev librsvg2-dev webkit2gtk-driver xvfb strace lsof
+          cargo install tauri-driver --version "$TAURI_DRIVER_VERSION" --locked
+      - run: npm --prefix app ci
+      - run: make media-dev
+      - name: make test
+        run: xvfb-run -a make test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: test-report-linux, path: tests/reports }
+
+  macos:
+    name: macOS ${{ matrix.arch }} test + unsigned build
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, arch: arm64 }
+          - { os: macos-13, arch: x86_64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      # Development FFmpeg (GPL, from Homebrew) is used only to make test
+      # fixtures. The app ships the LGPL build made by fetch_media.py.
+      - run: brew install ffmpeg nasm pkg-config
+      - run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
+      - name: Build LGPL FFmpeg and stage the AI upscaler
+        run: python3 scripts/fetch_media.py --platform mac
+      - name: make test
+        run: make test
+      - name: Release (tests, build, smoke test, checksums, SBOM)
+        run: make release-mac
+      - name: No-network smoke test of the built app
+        run: bash scripts/no_network_smoke.sh "target/$(rustc -vV | sed -n 's/host: //p')/release/bundle/macos/Framelark.app/Contents/MacOS/framelark"
+      - uses: actions/upload-artifact@v4
+        with: { name: framelark-macos-${{ matrix.arch }}, path: dist-release }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: test-report-macos-${{ matrix.arch }}, path: tests/reports }
+
+  windows:
+    name: Windows test + unsigned build
+    needs: [checks, ffmpeg-windows]
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with: { name: ffmpeg-win64, path: ffmpeg-win }
+      # Development FFmpeg for test fixtures only.
+      - run: choco install ffmpeg -y --no-progress
+      # Windows Server images may lack the Media Foundation H.264 encoder the
+      # LGPL build uses as its software path.
+      - shell: pwsh
+        continue-on-error: true
+        run: Install-WindowsFeature Server-Media-Foundation
+      - run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
+      - name: Stage FFmpeg + AI upscaler
+        run: python scripts/fetch_media.py --platform win --ffmpeg-from ffmpeg-win
+      - name: Tests (same steps as make test; GNU make is not on the Windows image)
+        run: |
+          set -o pipefail
+          mkdir -p tests/reports
+          npm --prefix app ci
+          npm --prefix app run typecheck
+          npm --prefix app test 2>&1 | tee tests/reports/ui.txt
+          FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release -- --test-threads=4 2>&1 | tee tests/reports/rust.txt
+          python scripts/test_report.py
+      - name: Release (tests, build, smoke test, checksums, SBOM)
+        run: bash scripts/release.sh win
+      - name: No-network smoke test of the built app
+        shell: pwsh
+        run: ./scripts/no_network_smoke.ps1 -App "target/x86_64-pc-windows-msvc/release/framelark.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: framelark-windows-x64, path: dist-release }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: test-report-windows, path: tests/reports }

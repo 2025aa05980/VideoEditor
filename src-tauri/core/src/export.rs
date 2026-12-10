@@ -177,8 +177,7 @@ pub fn plan_export(engine: &Engine, info: &MediaInfo, job: &ExportJob, ctx: &Job
             }
         }
         let mut chain: Vec<String> = Vec::new();
-        if info.video.is_some() {
-            let v = info.video.as_ref().unwrap();
+        if let Some(v) = info.video.as_ref() {
             if job.output.format == Format::Gif {
                 let (max_fps, _) = gif_limits(job.output.quality);
                 let gfps = v.fps.min(max_fps);

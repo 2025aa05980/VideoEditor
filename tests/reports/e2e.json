@@ -9,47 +9,47 @@
     {
       "name": "make a captioned 1.5x meme and export it",
       "ok": true,
-      "ms": 3635
+      "ms": 3581
     },
     {
       "name": "undo and redo in the editor",
       "ok": true,
-      "ms": 732
+      "ms": 764
     },
     {
       "name": "join three mismatched clips",
       "ok": true,
-      "ms": 6484
+      "ms": 6020
     },
     {
       "name": "split in two",
       "ok": true,
-      "ms": 3246
+      "ms": 3564
     },
     {
       "name": "convert to GIF",
       "ok": true,
-      "ms": 1624
+      "ms": 1565
     },
     {
       "name": "upscale 2x to 720p",
       "ok": true,
-      "ms": 3849
+      "ms": 3625
     },
     {
       "name": "cancel a long job leaves no file",
       "ok": true,
-      "ms": 2631
+      "ms": 2821
     },
     {
       "name": "recover after a forced quit",
       "ok": true,
-      "ms": 5176
+      "ms": 5501
     },
     {
       "name": "help and about pages",
       "ok": true,
-      "ms": 335
+      "ms": 466
     },
     {
       "name": "no network connections attempted (connection monitor)",

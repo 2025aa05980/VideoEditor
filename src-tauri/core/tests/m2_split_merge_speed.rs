@@ -118,7 +118,7 @@ fn f5_fast_trim_snaps_to_keyframe_and_copies() {
     let v = stream_duration(&r.outputs[0], "video");
     // Fast cuts copy whole packets, so the end can run a few frames past the
     // requested point (B-frame reordering); the UI labels this mode.
-    assert!(v >= 3.0 - FRAME && v <= 3.0 + 6.0 * FRAME, "{v}");
+    assert!((3.0 - FRAME..=3.0 + 6.0 * FRAME).contains(&v), "{v}");
 }
 
 fn split(fx: &Fixtures, src: &std::path::Path, mode: SplitMode, fast: bool, q: Quality, base: &str) -> framelark_core::error::Result<framelark_core::JobResult> {

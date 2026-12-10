@@ -32,14 +32,23 @@ fn e2e_pick(_kind: &str) -> Option<Vec<PathBuf>> {
 
 const VIDEO_EXTS: &[&str] = &["mp4", "mov", "mkv", "avi", "webm", "m4v", "gif", "MP4", "MOV", "MKV", "AVI", "WEBM", "M4V", "GIF"];
 
+/// The media engine. Right after launch it may still be testing encoders
+/// (a few seconds); a command that arrives then (a drop, or restoring work
+/// after a crash) waits for it instead of failing.
 fn engine(state: &State) -> Result<Engine> {
-    if let Some(e) = state.engine.read().unwrap().as_ref() {
-        return Ok(e.clone());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    loop {
+        if let Some(e) = state.engine.read().unwrap().as_ref() {
+            return Ok(e.clone());
+        }
+        if let Some(err) = state.engine_error.read().unwrap().as_ref() {
+            return Err(err.clone());
+        }
+        if std::time::Instant::now() > deadline {
+            return Err(AppError::with(ErrorCode::EngineMissing, "start-up timed out"));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
     }
-    if let Some(err) = state.engine_error.read().unwrap().as_ref() {
-        return Err(err.clone());
-    }
-    Err(AppError::with(ErrorCode::EngineMissing, "starting"))
 }
 
 #[derive(Serialize)]

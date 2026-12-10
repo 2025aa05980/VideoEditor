@@ -21,8 +21,16 @@ pub fn engine() -> &'static Engine {
     })
 }
 
+/// FFmpeg used to *make* fixtures. Fixtures use libx264, which the LGPL
+/// release build does not have, so the release smoke run points
+/// FRAMELARK_FIXTURE_FFMPEG at a full development FFmpeg while the engine
+/// under test (FRAMELARK_MEDIA_DIR) is the shipped LGPL build.
+pub fn fixture_ffmpeg() -> PathBuf {
+    std::env::var_os("FRAMELARK_FIXTURE_FFMPEG").map(PathBuf::from).unwrap_or_else(|| engine().ffmpeg.clone())
+}
+
 pub fn ffmpeg(args: &[&str]) {
-    let st = Command::new(&engine().ffmpeg).args(["-hide_banner", "-v", "error", "-y"]).args(args).status().unwrap();
+    let st = Command::new(fixture_ffmpeg()).args(["-hide_banner", "-v", "error", "-y"]).args(args).status().unwrap();
     assert!(st.success(), "ffmpeg failed: {args:?}");
 }
 
@@ -82,7 +90,7 @@ pub fn video_stream_md5(p: &Path) -> String {
         .args(["-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "md5", "-"])
         .output()
         .unwrap();
-    let h = String::from_utf8_lossy(&o.stdout).trim().split(',').last().unwrap_or("").to_string();
+    let h = String::from_utf8_lossy(&o.stdout).trim().split(',').next_back().unwrap_or("").to_string();
     assert!(h.len() >= 32, "no stream hash for {}", p.display());
     h
 }
