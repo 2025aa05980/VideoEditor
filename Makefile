@@ -20,7 +20,7 @@ test: test-rust test-ui e2e   ## everything that can run on this machine
 
 test-rust:
 	mkdir -p tests/reports
-	set -o pipefail; FRAMELARK_FIXTURE_FFMPEG="$$(command -v ffmpeg)" FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release -- --test-threads=4 2>&1 | tee tests/reports/rust.txt
+	set -o pipefail; FRAMELARK_FIXTURE_FFMPEG="$$(command -v ffmpeg)" FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release --no-fail-fast -- --test-threads=4 2>&1 | tee tests/reports/rust.txt
 
 test-ui:
 	npm --prefix app run typecheck

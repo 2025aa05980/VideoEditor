@@ -199,7 +199,7 @@ jobs:
           npm --prefix app ci
           npm --prefix app run typecheck
           npm --prefix app test 2>&1 | tee tests/reports/ui.txt
-          FRAMELARK_FIXTURE_FFMPEG="$(command -v ffmpeg)" FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release -- --test-threads=4 2>&1 | tee tests/reports/rust.txt
+          FRAMELARK_FIXTURE_FFMPEG="$(command -v ffmpeg)" FRAMELARK_ALLOW_PATH_ENGINE=1 cargo test --workspace --release --no-fail-fast -- --test-threads=4 2>&1 | tee tests/reports/rust.txt
           python scripts/test_report.py
       - name: Release (tests, build, smoke test, checksums, SBOM)
         run: bash scripts/release.sh win
