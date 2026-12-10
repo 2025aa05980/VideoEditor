@@ -122,7 +122,9 @@ fn caption_png_with_emoji_and_long_text_is_just_an_image() {
     // filter syntax is still only a file.
     let fx = Fixtures::new();
     let src = blue_clip(&fx);
-    let cap = fx.solid_png("caption [0:v]scale=1:1;drawtext=text='x' 😀.png", "white", 200, 40);
+    // Windows does not allow ':' in file names; keep the rest of the filter-like name.
+    let name = if cfg!(windows) { "caption [0 v]scale=1;drawtext=text='x' 😀.png" } else { "caption [0:v]scale=1:1;drawtext=text='x' 😀.png" };
+    let cap = fx.solid_png(name, "white", 200, 40);
     let o = render(&fx, &src, "cap.mp4", vec![ov("c", &cap, 0.5, 0.15, 0.9, 0.0, None, 0)], |_| {});
     assert!(close(pixel(&o, 1.0, 160, 36), [255, 255, 255], 40));
     assert_eq!(video_size(&o), (320, 240));

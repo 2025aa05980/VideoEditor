@@ -143,8 +143,9 @@ jobs:
         run: make release-mac
       - name: No-network smoke test of the built app
         run: |
-          app=$(ls target/*-apple-darwin/release/bundle/macos/Framelark.app/Contents/MacOS/* | head -1)
-          bash scripts/no_network_smoke.sh "$app"
+          bundle=$(ls -d target/*-apple-darwin/release/bundle/macos/Framelark.app | head -1)
+          exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$bundle/Contents/Info.plist")
+          bash scripts/no_network_smoke.sh "$bundle/Contents/MacOS/$exe"
       - uses: actions/upload-artifact@v4
         with:
           name: framelark-macos-${{ matrix.arch }}
