@@ -4,6 +4,7 @@ import type { AppError, JobRequest, JobResult, Progress } from "../lib/types";
 import { isAppError } from "../lib/types";
 import { formatDuration, t } from "../i18n";
 import { Modal } from "./Modal";
+import { progressCounter } from "../lib/progress";
 
 type RunState =
   | { phase: "idle" }
@@ -87,7 +88,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
           {state.phase === "running" && (
             <div className="stack" aria-live="polite">
               <div>{state.progress ? t(`job.step.${state.progress.label}`) : t("common.loading")}
-                {state.progress && state.progress.steps > 1 ? ` (${state.progress.step}/${state.progress.steps})` : ""}</div>
+                {progressCounter(state.progress)}</div>
               <progress max={1} value={state.progress?.fraction ?? undefined} aria-label={t("job.title")} />
               <div className="row">
                 <span>{t("job.progress", { pct: Math.floor((state.progress?.fraction ?? 0) * 100) })}</span>
@@ -124,3 +125,4 @@ export function JobProvider({ children }: { children: ReactNode }) {
     </JobContext.Provider>
   );
 }
+

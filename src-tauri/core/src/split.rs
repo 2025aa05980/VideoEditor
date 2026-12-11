@@ -153,6 +153,7 @@ pub fn plan_split(engine: &Engine, info: &MediaInfo, job: &SplitJob, ctx: &JobCo
                     label: "splitting".into(),
                     stall_secs: 120,
                     cleanup_after: vec![],
+                    part: None,
                 }],
                 outputs,
                 temp_dir: None,

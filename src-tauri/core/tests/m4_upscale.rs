@@ -85,8 +85,18 @@ fn ai_mode_chunked_pipeline() {
     let fx = Fixtures::new();
     let src = fx.custom("ai.mp4", "testsrc2=s=160x90:r=10:d=1", true, &["-c:v", "libx264", "-c:a", "aac"]);
     let e = fake_engine("ok.sh");
-    let r = run_with(&e, &fx, job(&fx, &src, UpscaleTarget::P720, UpscaleMode::Ai, "ai-big.mp4")).unwrap();
+    let seen = std::sync::Mutex::new(Vec::new());
+    let r = execute(&e, &job(&fx, &src, UpscaleTarget::P720, UpscaleMode::Ai, "ai-big.mp4"), &ctx(&fx), &CancelToken::new(), &|p: Progress| seen.lock().unwrap().push(p), None).unwrap();
     assert!(!r.fell_back_to_fast);
+    // The UI is told "part n of N" (chunks), not the raw step count.
+    let seen = seen.into_inner().unwrap();
+    let up: Vec<_> = seen.iter().filter(|p| p.label == "upscaling").collect();
+    let parts = up.first().and_then(|p| p.parts).expect("parts reported");
+    assert!(parts >= 1, "chunked into {parts}");
+    assert!(up.iter().all(|p| p.parts == Some(parts)), "{up:?}");
+    assert_eq!(up.last().and_then(|p| p.part), Some(parts));
+    assert_eq!(up.last().map(|p| p.steps), Some(parts * 3 + 1));
+    assert!(seen.iter().filter(|p| p.label == "joining").all(|p| p.part.is_none()));
     assert_eq!(video_size(&r.outputs[0]), (1280, 720));
     let v = stream_duration(&r.outputs[0], "video");
     assert!((v - 1.0).abs() <= 0.11, "{v}");

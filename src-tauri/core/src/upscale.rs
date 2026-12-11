@@ -128,6 +128,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
                     label: "upscaling".into(),
                     stall_secs: 300,
                     cleanup_after: vec![],
+                    part: None,
                 }],
                 outputs: vec![output],
                 temp_dir: None,
@@ -193,6 +194,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
             label: "reading_frames".into(),
             stall_secs: 120,
             cleanup_after: vec![],
+            part: Some((c as usize + 1, chunks as usize)),
         });
         // 2. AI upscale.
         let mut a: Vec<OsString> = os(&["-i"]);
@@ -209,6 +211,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
             label: "upscaling".into(),
             stall_secs: 900,
             cleanup_after: vec![in_dir.clone()],
+            part: Some((c as usize + 1, chunks as usize)),
         });
         // 3. Encode the chunk at the exact target size.
         let mut a = ffmpeg_prelude();
@@ -226,6 +229,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
             label: "encoding".into(),
             stall_secs: 300,
             cleanup_after: vec![up_dir.clone()],
+            part: Some((c as usize + 1, chunks as usize)),
         });
     }
     let list_path = ctx.temp_dir.join("segments.ffconcat");
@@ -247,6 +251,7 @@ pub fn plan_upscale(engine: &Engine, info: &MediaInfo, job: &UpscaleJob, ctx: &J
         label: "joining".into(),
         stall_secs: 300,
         cleanup_after: vec![],
+        part: None,
     });
     Ok(PlannedJob {
         plan: Plan {

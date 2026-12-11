@@ -201,6 +201,8 @@
   "job.step.matching": "Matching the clips",
   "job.step.reading_frames": "Reading frames",
   "job.step.upscaling": "Enlarging",
+  "job.part": "part {part} of {parts}",
+  "job.stepOf": "step {step} of {steps}",
   "job.progress": "{pct}% done",
   "job.eta": "About {time} left",
   "job.cancel": "Cancel",

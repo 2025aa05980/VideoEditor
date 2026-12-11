@@ -272,6 +272,7 @@ pub fn plan_export(engine: &Engine, info: &MediaInfo, job: &ExportJob, ctx: &Job
         label: if copy { "copying".into() } else { "encoding".into() },
         stall_secs: 120,
         cleanup_after: vec![],
+        part: None,
     };
     let plan = Plan {
         steps: vec![step],

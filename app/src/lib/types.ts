@@ -157,6 +157,9 @@ export interface Progress {
   steps: number;
   eta_secs: number | null;
   label: string;
+  /** Set when the job runs in parts (AI upscaling). */
+  part?: number | null;
+  parts?: number | null;
 }
 
 export interface JobResult {

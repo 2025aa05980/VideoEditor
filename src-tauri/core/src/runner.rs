@@ -39,6 +39,13 @@ pub struct Progress {
     pub eta_secs: Option<f64>,
     /// Short label key for the current step, for the UI ("encoding", "joining").
     pub label: String,
+    /// For jobs done in parts (AI upscaling): which part this step belongs
+    /// to and how many parts there are, so the UI can say "part 20 of 25"
+    /// instead of an opaque step count.
+    #[serde(default)]
+    pub part: Option<usize>,
+    #[serde(default)]
+    pub parts: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -66,6 +73,8 @@ pub struct Step {
     /// Folders/files of intermediates to delete once this step succeeds
     /// (keeps disk use bounded for long frame-by-frame jobs).
     pub cleanup_after: Vec<PathBuf>,
+    /// (part, parts) when the job is split into parts, 1-based.
+    pub part: Option<(usize, usize)>,
 }
 
 /// A final output and the hidden partial file the steps write to.
@@ -207,7 +216,15 @@ fn run_steps(plan: &Plan, cancel: &CancelToken, on_progress: ProgressFn) -> Resu
             let fraction = (base + share * f.clamp(0.0, 1.0)).clamp(0.0, 1.0);
             let elapsed = started.elapsed().as_secs_f64();
             let eta = if fraction > 0.02 && elapsed > 1.0 { Some(elapsed / fraction - elapsed) } else { None };
-            on_progress(Progress { fraction, step: i + 1, steps, eta_secs: eta, label: step.label.clone() });
+            on_progress(Progress {
+                fraction,
+                step: i + 1,
+                steps,
+                eta_secs: eta,
+                label: step.label.clone(),
+                part: step.part.map(|p| p.0),
+                parts: step.part.map(|p| p.1),
+            });
         };
         report(0.0);
         run_step(step, cancel, &report, plan.timeout.saturating_sub(started.elapsed()))?;

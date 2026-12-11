@@ -108,6 +108,7 @@ pub fn plan_merge(engine: &Engine, infos: &[MediaInfo], job: &MergeJob, ctx: &Jo
                     label: "joining".into(),
                     stall_secs: 120,
                     cleanup_after: vec![],
+                    part: None,
                 }],
                 outputs: vec![output],
                 temp_dir: Some(ctx.temp_dir.clone()),
@@ -202,6 +203,7 @@ pub fn plan_merge(engine: &Engine, infos: &[MediaInfo], job: &MergeJob, ctx: &Jo
             label: "matching".into(),
             stall_secs: 120,
             cleanup_after: vec![],
+            part: None,
         });
     }
     std::fs::write(&list_path, list)?;
@@ -242,6 +244,7 @@ pub fn plan_merge(engine: &Engine, infos: &[MediaInfo], job: &MergeJob, ctx: &Jo
         label: "joining".into(),
         stall_secs: 120,
         cleanup_after: vec![],
+        part: None,
     });
     check_disk_space(&ctx.temp_dir, estimate_bytes)?;
     check_disk_space(out_path.parent().unwrap(), estimate_bytes)?;

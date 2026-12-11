@@ -252,7 +252,7 @@ fn hung_child_is_stopped_by_watchdog() {
     let fx = Fixtures::new();
     let slow = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake_upscaler/slow.sh");
     let plan = Plan {
-        steps: vec![Step { program: slow, args: vec![], progress: ProgressSource::None, weight: 1.0, label: "x".into(), stall_secs: 1, cleanup_after: vec![] }],
+        steps: vec![Step { program: slow, args: vec![], progress: ProgressSource::None, weight: 1.0, label: "x".into(), stall_secs: 1, cleanup_after: vec![], part: None }],
         outputs: vec![OutputFile::for_final(&fx.path("never.mp4"), "id")],
         temp_dir: None,
         timeout: Duration::from_secs(30),
