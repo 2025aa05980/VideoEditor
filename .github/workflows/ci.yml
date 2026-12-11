@@ -134,7 +134,7 @@ jobs:
           toolchain: 1.97.0
       # Development FFmpeg (GPL, from Homebrew) is used only to make test
       # fixtures. The app ships the LGPL build made by fetch_media.py.
-      - run: brew install ffmpeg nasm pkg-config
+      - run: brew install --overwrite ffmpeg nasm pkg-config
       - run: npm --prefix app ci
       - run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
       - name: Build LGPL FFmpeg and stage the AI upscaler
