@@ -32,7 +32,8 @@ LABEL="$( [ $SIGNED = 1 ] && echo "" || echo "-UNSIGNED-TEST-BUILD" )"
 
 echo "== 1/7 secrets and dependency audit"
 "$PY" scripts/secret_scan.py
-cargo audit
+# The advisory database is fetched from GitHub; retry once on a network blip.
+cargo audit || { sleep 20; cargo audit; }
 npm --prefix app audit --audit-level=high
 
 echo "== 2/7 licence check of the staged FFmpeg"

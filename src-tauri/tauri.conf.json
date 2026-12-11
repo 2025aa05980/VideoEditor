@@ -21,7 +21,8 @@
         "minWidth": 900,
         "minHeight": 620,
         "dragDropEnabled": true,
-        "center": true
+        "center": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msEdgeEnhanceSecurityMode,AutofillServerCommunication,OptimizationHints,MediaRouter --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --no-pings --disable-client-side-phishing-detection --disable-default-apps --no-first-run --metrics-recording-only"
       }
     ],
     "security": {

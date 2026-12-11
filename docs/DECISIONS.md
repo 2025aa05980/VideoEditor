@@ -70,10 +70,12 @@ No signing certificates exist yet, so the release script makes clearly labelled 
 
 Windows 10 21H2 may not have the WebView2 runtime, and installing it would otherwise need the internet. The installer embeds the offline WebView2 installer. The cost is about 170 MB of installer size.
 
+WebView2 is Microsoft Edge underneath and by default contacts Microsoft services (SmartScreen, component updates, metrics). The window passes `additionalBrowserArgs` that turn those off; the Windows no-network smoke test in CI checks it.
+
 ## D12. Installer sizes (estimates; `release.sh` prints the real ones)
 
-- **macOS .dmg**: about 60–80 MB. This is the app (about 10 MB), FFmpeg and ffprobe (about 40 MB), the upscaler (about 27 MB, universal) and the models (4 MB), compressed.
-- **Windows setup .exe**: about 230–260 MB. This is the same parts plus the offline WebView2 installer.
+- **macOS .dmg**: 37 MB for Apple Silicon in the first CI build. It holds the app, FFmpeg and ffprobe, the upscaler and the models, compressed.
+- **Windows setup .exe**: 309 MB in the first CI build (MSI 312 MB). This is the same parts plus the offline WebView2 installer, which is most of the size.
 
 ## D13. Naming and branding in one file
 
