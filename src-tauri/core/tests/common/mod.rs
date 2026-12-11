@@ -215,3 +215,14 @@ pub fn export(source: &Path, output: OutputSettings) -> ExportJob {
 pub fn no_partials(dir: &Path) -> bool {
     std::fs::read_dir(dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".part"))
 }
+
+/// True when two paths name the same file (Windows may give \\?\ or 8.3
+/// short forms of the same path).
+pub fn same_path(a: &Path, b: &Path) -> bool {
+    let norm = |p: &Path| {
+        let c = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        let s = c.to_string_lossy().to_string();
+        s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s).to_lowercase()
+    };
+    norm(a) == norm(b)
+}

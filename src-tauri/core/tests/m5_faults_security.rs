@@ -38,7 +38,7 @@ fn hostile_file_names_are_plain_data() {
         let mut j = export(&src, out(&fx, &out_name, Format::Mp4, Quality::High));
         j.speed = Some(SpeedEdit { factor: 1.5, range: None, keep_pitch: true });
         let r = run_job(&fx, JobRequest::Export(j)).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(r.outputs[0], fx.path(&out_name).canonicalize().unwrap());
+        assert!(same_path(&r.outputs[0], &fx.path(&out_name)), "{:?}", r.outputs[0]);
         // Merge goes through a concat list, which has its own quoting.
         let r = run_job(&fx, JobRequest::Merge(MergeJob {
             clips: vec![src.clone(), base.clone()],
@@ -121,6 +121,7 @@ extern "C" {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows locks a file FFmpeg has open, so the source cannot be deleted mid-job")]
 fn source_deleted_mid_job_leaves_no_output() {
     let fx = Fixtures::new();
     let src = fx.custom("long.mp4", "testsrc2=s=640x360:r=30:d=40", false, &["-c:v", "libx264", "-preset", "ultrafast"]);
@@ -245,6 +246,7 @@ fn crash_leftovers_cleaned_on_next_start() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "the hanging test double is a shell script")]
 fn hung_child_is_stopped_by_watchdog() {
     use framelark_core::runner::*;
     let fx = Fixtures::new();

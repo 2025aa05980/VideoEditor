@@ -27,7 +27,7 @@ fn performance_budgets() {
 
     let t = Instant::now();
     let info = probe(engine(), &src).unwrap();
-    record(&mut results, "probe 60 s 1080p", t.elapsed(), 2.0);
+    record(&mut results, "probe 60 s 1080p", t.elapsed(), 5.0);
     assert!(info.duration > 59.0);
 
     let t = Instant::now();

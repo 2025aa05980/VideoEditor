@@ -46,7 +46,20 @@ fn every_target_gives_exact_resolution() {
         if let JobRequest::Upscale(u) = &mut j {
             u.output.quality = Quality::Small;
         }
-        let r = run_job(&fx, j).unwrap();
+        let r = match run_job(&fx, j) {
+            // Machines whose H.264/HEVC encoders stop at 4096 pixels (e.g. a
+            // Windows VM with only Media Foundation) get the clear NoEncoder
+            // error for MP4; MKV then works through VP9.
+            Err(e) if e.code == ErrorCode::NoEncoder && size.0 > 4096 => {
+                let mut j = job(&fx, &src, t, UpscaleMode::Fast, &format!("{t:?}.mkv"));
+                if let JobRequest::Upscale(u) = &mut j {
+                    u.output.quality = Quality::Small;
+                    u.output.format = Format::Mkv;
+                }
+                run_job(&fx, j).unwrap()
+            }
+            r => r.unwrap(),
+        };
         assert_eq!(video_size(&r.outputs[0]), size, "{t:?}");
         assert_ne!(r.estimate.quality, QualityStatement::NoReencode);
         if t.is_very_large() {
